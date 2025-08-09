@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(AntiquesMarketplaceApp());
+
+class AntiquesMarketplaceApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Antiques Marketplace',
+      theme: ThemeData(
+        primarySwatch: Colors.brown,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+      ),
+      home: ProductListPage(),
+    );
+  }
+}
+
+class Product {
+  final String id;
+  final String name;
+  final String description;
+  final String imageUrl;
+  final double price;
+
+  Product({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.imageUrl,
+    required this.price,
+  });
+}
+
+class ProductListPage extends StatelessWidget {
+  final List<Product> products = [
+    Product(
+      id: '1',
+      name: 'Antique Vase',
+      description: 'Luxurious porcelain vase from the 19th century.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1606788075761-4f0b7b7a4f2e',
+      price: 1500.0,
+    ),
+    Product(
+      id: '2',
+      name: 'Collectible Coin',
+      description: 'Rare coin from the early 20th century.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1612831455544-8d3f8a6b9e4d',
+      price: 300.0,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Antique Items'),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.shopping_cart),
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => CartPage()));
+            },
+          ),
+        ],
+      ),
+      body: ListView.builder(
+        itemCount: products.length,
+        itemBuilder: (_, index) {
+          final product = products[index];
+          return Card(
+            margin: EdgeInsets.all(8),
+            child: ListTile(
+              leading:
+                  Image.network(product.imageUrl, width: 80, fit: BoxFit.cover),
+              title: Text(product.name),
+              subtitle:
+                  Text('\$${product.price.toStringAsFixed(2)}'),
+              onTap: () {
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ProductDetailPage(product)));
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ProductDetailPage extends StatelessWidget {
+  final Product product;
+
+  ProductDetailPage(this.product);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(product.name),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.shopping_cart),
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => CartPage()));
+            },
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children:[
+            Image.network(product.imageUrl, height:250, fit :BoxFit.cover),
+            SizedBox(height :16),
+            Text(product.name, style :TextStyle(fontSize :24, fontWeight :FontWeight.bold)),
+            SizedBox(height :8),
+            Text('\$${product.price.toStringAsFixed(2)}', style :TextStyle(fontSize :20,color :Colors.green)),
+            SizedBox(height :16),
+            Text(product.description),
+            Spacer(),
+            ElevatedButton.icon(
+              icon :Icon(Icons.add_shopping_cart),
+              label :Text('Add to Cart'),
+              onPressed : () {
+                Cart.of(context).addProduct(product);
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content :Text('Added to cart')));
+              },
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Cart extends InheritedWidget {
+  final _CartState data;
+
+  Cart({required Widget child}) : data = _CartState(), super(child :child);
+
+  static _CartState of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<Cart>()!.data;
+  }
+
+  @override
+  bool updateShouldNotify(covariant InheritedWidget oldWidget) => true;
+}
+
+class _CartState extends ChangeNotifier {
+  List<Product> _products = [];
+
+  List<Product> get products => _products;
+
+  void addProduct(Product product) {
+    _products.add(product);
+    notifyListeners();
+  }
+
+  void removeProduct(Product product) {
+    _products.remove(product);
+    notifyListeners();
+  }
+
+  double get totalPrice => _products.fold(0, (sum, item) => sum + item.price);
+}
